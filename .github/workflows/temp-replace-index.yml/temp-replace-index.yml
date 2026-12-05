@@ -1,0 +1,20 @@
+name: 임시 index.html 교체
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: index.html 교체 및 임시 파일 정리
+        run: |
+          mv upload-index-2026-12-06.html index.html
+          test "$(wc -c < index.html)" = "2738482"
+          rm .github/workflows/temp-replace-index.yml
+          git config user.name "TonyGolfstory"
+          git config user.email "TonyGolfstory@users.noreply.github.com"
+          git add -A
+          git commit -m "Rulefinder daily update 2026-12-06: Rule 16.2 clearly-unreasonable exception; Rule 5.7 DQ wording + lightning report; Rule 15.2 green place + tee-marker; Rule 1.2a citation 4.1a(2)"
+          git push
