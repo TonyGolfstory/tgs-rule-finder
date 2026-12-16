@@ -522,7 +522,7 @@ document.querySelectorAll('[data-result]').forEach(b=>b.onclick=()=>goResultDire
 function doSearch(){
  const q=($('#searchInput').value||'').trim().toLowerCase(); const box=$('#searchResults');
  if(!q){box.classList.add('hidden');box.innerHTML='';return}
- const hits=Object.entries(RS()).filter(([id,r])=> (r.title+' '+r.keywords+' '+r.rule).toLowerCase().includes(q) || q.split(/\s+/).some(w=>w.length>1 && (r.keywords+' '+r.title).toLowerCase().includes(w)));
+ const all=Object.entries(RS()); const exact=all.filter(([id,r])=> (r.title+' '+r.keywords+' '+r.rule).toLowerCase().includes(q)); const wordHits=all.filter(([id,r])=> !exact.some(([eid])=>eid===id) && q.split(/\s+/).some(w=>w.length>1 && (r.keywords+' '+r.title).toLowerCase().includes(w))); const hits=exact.concat(wordHits);
  box.classList.remove('hidden');
  if(!hits.length){box.innerHTML=`<div class="empty">${UI().notFound(q)}</div>`;return}
  box.innerHTML=`<div style="font-weight:900;font-size:14px;color:var(--muted)">${UI().found(hits.length)}</div>`+hits.slice(0,6).map(([id,r])=>`<button class="sr" data-sr="${id}"><b>${r.title}</b><span>${r.lead}</span><span class="tag">${r.penalty} · ${r.rule}</span></button>`).join('');
