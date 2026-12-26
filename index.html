@@ -103,6 +103,24 @@ a{color:inherit} button{font:inherit}
 .priority ol b{color:var(--green2)}
 .footer-brand{margin-top:26px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6;font-weight:600}
 .footer-brand b{color:var(--ink);letter-spacing:.04em}
+
+/* 3-minute ball-search timer */
+.timer-card{margin:18px 0 4px;background:var(--surface);border:2px solid var(--gold);border-radius:18px;padding:16px 18px;box-shadow:var(--shadow)}
+.timer-card .t-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.timer-card .t-title{font-size:17px;font-weight:900;letter-spacing:-.02em}
+.timer-card .t-clock{font-family:Archivo,sans-serif;font-size:44px;font-weight:900;letter-spacing:.02em;line-height:1;font-variant-numeric:tabular-nums}
+.timer-card .t-clock.low{color:var(--red)}
+.timer-card .t-bar{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin:12px 0}
+.timer-card .t-bar i{display:block;height:100%;width:100%;background:var(--green2);border-radius:999px;transition:width .25s linear}
+.timer-card .t-bar i.low{background:var(--red)}
+.timer-card .t-note{font-size:13.5px;line-height:1.55;font-weight:600;color:var(--muted);margin:0 0 12px}
+.timer-card .t-btns{display:flex;gap:8px}
+.timer-card .t-btns button{flex:1;border:0;border-radius:12px;padding:14px 10px;font-weight:900;font-size:16px;cursor:pointer}
+.timer-card #tStart{background:var(--green);color:#fff}
+@media (prefers-color-scheme: dark){.timer-card #tStart{color:#0F1A12}}
+.timer-card #tReset{background:var(--surface2);color:var(--ink);border:1.5px solid var(--line)}
+.timer-card .t-done{display:none;font-size:16px;font-weight:900;color:var(--red);margin:0 0 12px}
+.timer-card.finished .t-done{display:block}
 /* Wizard */
 .navrow{display:flex;align-items:center;gap:10px;margin:16px 0 6px}
 .backbtn{min-height:48px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--surface);display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:15px;font-weight:800;flex:none;white-space:nowrap;transition:border-color .12s, transform .12s}
@@ -197,6 +215,14 @@ a{color:inherit} button{font:inherit}
     <p class="search-hint" id="searchHint">키워드로 바로 찾기 — “카트도로” “잘못 친 공” “멀리건”처럼 평소 말로 써도 됩니다.</p>
     <div id="searchResults" class="search-results hidden"></div>
 
+
+    <div class="timer-card" id="searchTimer">
+      <div class="t-head"><span class="t-title" id="tTitle">⏱ 공 찾기 3분 타이머</span><span class="t-clock" id="tClock">3:00</span></div>
+      <div class="t-bar"><i id="tFill"></i></div>
+      <p class="t-done" id="tDone">3분 끝났어요 — 이제 분실구예요.</p>
+      <p class="t-note" id="tNote">공을 찾기 시작한 순간 누르세요. 본인·캐디·파트너 중 누구든 찾기 시작하면 3분이 갑니다. 3분이 지나 찾은 공은 내 공이 아니에요.</p>
+      <div class="t-btns"><button id="tStart" type="button">▶ 시작</button><button id="tReset" type="button">↺ 리셋</button></div>
+    </div>
     <div class="section-title" id="secSit">지금 어떤 상황이에요?</div>
     <div class="grid" id="catGrid"></div>
 
@@ -1008,6 +1034,73 @@ $('#langKo').onclick=()=>setLang('ko');
 $('#langEn').onclick=()=>setLang('en');
 renderCats();
 applyLang();
+</script>
+
+<script>
+(function(){
+ var TOTAL=180, left=TOTAL, endAt=0, tick=null, running=false, wake=null, audio=null;
+ var card=document.getElementById('searchTimer'), clock=document.getElementById('tClock'),
+     fill=document.getElementById('tFill'), startBtn=document.getElementById('tStart'),
+     resetBtn=document.getElementById('tReset');
+ var L={ko:{title:'⏱ 공 찾기 3분 타이머',note:'공을 찾기 시작한 순간 누르세요. 본인·캐디·파트너 중 누구든 찾기 시작하면 3분이 갑니다. 3분이 지나 찾은 공은 내 공이 아니에요.',start:'▶ 시작',pause:'⏸ 일시정지',resume:'▶ 계속',again:'▶ 다시 시작',reset:'↺ 리셋',done:'3분 끝났어요 — 이제 분실구예요.'},
+        en:{title:'⏱ 3-minute ball-search timer',note:'Tap the moment the search begins. The 3 minutes run from when you, your caddie or your partner starts searching. A ball found after 3 minutes is lost.',start:'▶ Start',pause:'⏸ Pause',resume:'▶ Resume',again:'▶ Start again',reset:'↺ Reset',done:'3 minutes are up — the ball is lost.'}};
+ function lang(){return document.documentElement.lang==='en'?'en':'ko'}
+ function fmt(sec){sec=Math.max(0,Math.ceil(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+ function paint(){
+   clock.textContent=fmt(left);
+   var low=left<=30&&left>0;
+   clock.classList.toggle('low',low); fill.classList.toggle('low',low);
+   fill.style.width=(left/TOTAL*100)+'%';
+   var t=L[lang()];
+   document.getElementById('tTitle').textContent=t.title;
+   document.getElementById('tNote').textContent=t.note;
+   document.getElementById('tDone').textContent=t.done;
+   resetBtn.textContent=t.reset;
+   startBtn.textContent=running?t.pause:(left<=0?t.again:(left<TOTAL?t.resume:t.start));
+ }
+ function beep(){
+   try{
+     audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+     [0,0.35,0.7].forEach(function(d){
+       var o=audio.createOscillator(),g=audio.createGain();
+       o.frequency.value=880; o.connect(g); g.connect(audio.destination);
+       g.gain.setValueAtTime(0.25,audio.currentTime+d);
+       g.gain.exponentialRampToValueAtTime(0.001,audio.currentTime+d+0.3);
+       o.start(audio.currentTime+d); o.stop(audio.currentTime+d+0.32);
+     });
+   }catch(e){}
+ }
+ function finish(){
+   running=false; left=0; clearInterval(tick); tick=null;
+   card.classList.add('finished');
+   if(navigator.vibrate) navigator.vibrate([250,120,250,120,400]);
+   beep();
+   if(wake){wake.release().catch(function(){}); wake=null;}
+   paint();
+ }
+ function step(){
+   left=(endAt-Date.now())/1000;
+   if(left<=0){finish(); return;}
+   paint();
+ }
+ startBtn.onclick=function(){
+   if(running){ left=(endAt-Date.now())/1000; running=false; clearInterval(tick); tick=null; paint(); return; }
+   if(left<=0){ left=TOTAL; card.classList.remove('finished'); }
+   running=true; endAt=Date.now()+left*1000;
+   try{ audio=audio||new (window.AudioContext||window.webkitAudioContext)(); if(audio.state==='suspended') audio.resume(); }catch(e){}
+   if(navigator.wakeLock) navigator.wakeLock.request('screen').then(function(w){wake=w}).catch(function(){});
+   clearInterval(tick); tick=setInterval(step,200); paint();
+ };
+ resetBtn.onclick=function(){
+   running=false; clearInterval(tick); tick=null; left=TOTAL;
+   card.classList.remove('finished');
+   if(wake){wake.release().catch(function(){}); wake=null;}
+   paint();
+ };
+ document.getElementById('langKo').addEventListener('click',function(){setTimeout(paint,0)});
+ document.getElementById('langEn').addEventListener('click',function(){setTimeout(paint,0)});
+ paint();
+})();
 </script>
 </body>
 </html>
